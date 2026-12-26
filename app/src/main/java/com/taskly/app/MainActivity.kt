@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
 @Composable fun TasklyApp() {
  val context = LocalContext.current
  val db = remember { TaskDatabase.get(context) }
- val tasks by db.tasks().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+ val tasks by db.taskDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
  var dark by remember { mutableStateOf(false) }
  var showEditor by remember { mutableStateOf(false) }
  var editing by remember { mutableStateOf<TaskEntity?>(null) }
@@ -58,10 +58,10 @@ class MainActivity : ComponentActivity() {
       TaskCard(task, onToggle = {
        val changed = task.copy(done = !task.done)
        if (changed.done) ReminderScheduler.cancel(context, task.id) else ReminderScheduler.schedule(context, changed)
-       scope.launch { db.tasks().update(changed) }
+       scope.launch { db.taskDao().update(changed) }
       }, onEdit = { editing = task; showEditor = true }, onDelete = {
        ReminderScheduler.cancel(context, task.id)
-       scope.launch { db.tasks().delete(task) }
+       scope.launch { db.taskDao().delete(task) }
       })
      }
     }
@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
   if (showEditor) TaskEditor(editing, { showEditor = false }) { title, notes, due, reminder ->
    scope.launch {
     val item = editing?.copy(title = title, notes = notes, dueAt = due, reminderAt = reminder) ?: TaskEntity(title = title, notes = notes, dueAt = due, reminderAt = reminder)
-    val id = if (editing == null) db.tasks().insert(item) else { db.tasks().update(item); item.id }
+    val id = if (editing == null) db.taskDao().insert(item) else { db.taskDao().update(item); item.id }
     ReminderScheduler.cancel(context, id)
     ReminderScheduler.schedule(context, item.copy(id = id))
     showEditor = false
